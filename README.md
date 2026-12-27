@@ -1,17 +1,26 @@
 # Weather Data Pipeline
 
-A beginner-friendly data engineering portfolio project that collects public weather data, transforms it with Python and Polars, stores an analytics-ready Parquet file, and loads the results into PostgreSQL.
+A beginner-friendly data engineering portfolio project. It collects public weather data from Open-Meteo, transforms it with Python and Polars, stores an analytics-ready Parquet file, and loads the results into PostgreSQL.
 
-> **Status:** Project setup. The pipeline is being built step by step.
+## Current progress
 
-## Project goals
+- [x] Fetch a small hourly weather sample from Open-Meteo with Python.
+- [ ] Clean and transform the records with Polars.
+- [ ] Save the transformed data as Parquet.
+- [ ] Load the data into PostgreSQL with Docker.
+- [ ] Add useful SQL queries and complete the run instructions.
 
-- Extract weather data from the free [Open-Meteo API](https://open-meteo.com/).
-- Keep a copy of the raw API response for traceability.
-- Clean and transform the data with Polars.
-- Save the transformed data as Parquet.
-- Load records into PostgreSQL and make repeat runs safe from duplicate rows.
-- Query the stored data with SQL.
+## Step 1: Fetch the data
+
+The extraction script requests hourly temperature, precipitation, and wind speed for Istanbul. It asks for one past day and one forecast day, then saves the full API response as a timestamped JSON file in `data/raw/`.
+
+Run it from the project root:
+
+```bash
+python src/extract.py
+```
+
+The script uses Python's standard library, so no package installation is needed for this step. A small example response is included at [`data/raw/sample_open_meteo_istanbul.json`](data/raw/sample_open_meteo_istanbul.json). New timestamped downloads are kept out of Git by `.gitignore`.
 
 ## Planned data flow
 
@@ -21,30 +30,14 @@ Open-Meteo API → Python extraction → raw JSON → Polars transformation
                               Parquet file → PostgreSQL → SQL queries
 ```
 
-## Planned tools
-
-- Python
-- Polars
-- PostgreSQL
-- Docker Compose
-- Git and GitHub
-
 ## Project structure
 
 ```text
-data/       Raw and processed data (generated locally)
+data/raw/   Example API response and locally generated raw downloads
 sql/        Database schema and analysis queries
 src/        Python pipeline code
 ```
 
-## Build plan
+## Data source and attribution
 
-1. Fetch a small weather dataset from Open-Meteo.
-2. Save the raw response and inspect its fields.
-3. Clean and validate the records with Polars.
-4. Write the cleaned data to Parquet.
-5. Start PostgreSQL with Docker and create the target table.
-6. Load the data safely and add example SQL queries.
-7. Document how to run the complete pipeline locally.
-
-Setup and usage instructions will be added as each step is implemented.
+Weather data is provided by [Open-Meteo](https://open-meteo.com/) under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). The included sample is an unmodified API response.
