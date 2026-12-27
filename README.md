@@ -7,7 +7,7 @@ A beginner-friendly data engineering portfolio project. It collects public weath
 - [x] Fetch a small hourly weather sample from Open-Meteo with Python.
 - [x] Turn the hourly JSON arrays into a typed, sorted Polars table.
 - [x] Save the transformed table as a Parquet file.
-- [ ] Load the data into PostgreSQL with Docker.
+- [ ] Start PostgreSQL with Docker and load the Parquet records (Compose and loader are prepared; Docker Desktop is required).
 - [ ] Add useful SQL queries and complete the run instructions.
 
 ## Step 1: Fetch the data
@@ -24,7 +24,7 @@ A small example response is included at [`data/raw/sample_open_meteo_istanbul.js
 
 The transformation script reads the newest local download. If there is no download yet, it uses the checked-in sample JSON. Polars converts the hourly arrays into a typed table, adds the city coordinates, removes rows without a timestamp and duplicate city-time pairs, then sorts the result.
 
-Create a project environment and install Polars:
+Create a project environment and install the Python packages:
 
 ```powershell
 python -m venv .venv
@@ -37,14 +37,36 @@ Run the transformation:
 .\.venv\Scripts\python.exe src\transform.py
 ```
 
-The cleaned table is saved to `data/processed/weather_istanbul.parquet`. Parquet stores data by columns and preserves column types, making it a useful format for analytics tools and larger datasets.
+The cleaned table is saved to `data/processed/weather_istanbul.parquet`.
+
+## Step 4: Load the data into PostgreSQL
+
+Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows. The Compose file starts PostgreSQL locally, keeps its database files in a named volume, and binds the database port to this computer only.
+
+Copy the example settings to a local `.env` file, then start PostgreSQL:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+The SQL schema is created when PostgreSQL initializes its data volume for the first time. Load the Parquet rows with:
+
+```powershell
+.\.venv\Scripts\python.exe src\load.py
+```
+
+The loader uses an upsert keyed by city and weather time, so rerunning it updates existing hours instead of creating duplicates. To inspect the loaded data:
+
+```powershell
+docker compose exec db psql -U weather_user -d weather_db -c "SELECT city, COUNT(*) AS row_count, MIN(weather_time) AS first_hour, MAX(weather_time) AS last_hour FROM weather_hourly GROUP BY city;"
+```
 
 ## Planned data flow
 
 ```text
-Open-Meteo API → Python extraction → raw JSON → Polars transformation
-                                                ↓
-                              Parquet file → PostgreSQL → SQL queries
+Open-Meteo API → raw JSON → Polars → Parquet → PostgreSQL → SQL queries
 ```
 
 ## Project structure
@@ -52,10 +74,12 @@ Open-Meteo API → Python extraction → raw JSON → Polars transformation
 ```text
 data/raw/        Example API response and locally generated raw downloads
 data/processed/  Cleaned Parquet output
-sql/             Database schema and analysis queries
-src/             Python pipeline code
+sql/             PostgreSQL table schema and later analysis queries
+src/             Python extraction, transformation, and loading code
+compose.yaml     Local PostgreSQL container setup
 ```
 
 ## Data source and attribution
 
 Weather data is provided by [Open-Meteo](https://open-meteo.com/) under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). The included sample is an unmodified API response.
+

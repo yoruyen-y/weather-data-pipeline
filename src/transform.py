@@ -49,7 +49,7 @@ def transform_weather(payload: dict) -> pl.DataFrame:
 
     return (
         frame.with_columns(
-            pl.col("time").str.to_datetime(format="%Y-%m-%dT%H:%M"),
+            pl.col("time").str.to_datetime(format="%Y-%m-%dT%H:%M", time_zone=payload["timezone"]),
             pl.col("temperature_2m").cast(pl.Float64, strict=False),
             pl.col("precipitation").cast(pl.Float64, strict=False),
             pl.col("wind_speed_10m").cast(pl.Float64, strict=False),
@@ -93,3 +93,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
