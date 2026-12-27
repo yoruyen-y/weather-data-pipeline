@@ -6,7 +6,7 @@ A beginner-friendly data engineering portfolio project. It collects public weath
 
 - [x] Fetch a small hourly weather sample from Open-Meteo with Python.
 - [x] Turn the hourly JSON arrays into a typed, sorted Polars table.
-- [ ] Save the transformed data as Parquet.
+- [x] Save the transformed table as a Parquet file.
 - [ ] Load the data into PostgreSQL with Docker.
 - [ ] Add useful SQL queries and complete the run instructions.
 
@@ -20,9 +20,9 @@ python src\extract.py
 
 A small example response is included at [`data/raw/sample_open_meteo_istanbul.json`](data/raw/sample_open_meteo_istanbul.json). New timestamped downloads are kept out of Git by `.gitignore`.
 
-## Step 2: Clean and transform the data
+## Step 2 and 3: Transform and save as Parquet
 
-The transformation script reads the newest local download. If there is no download yet, it uses the checked-in sample JSON. Polars converts the parallel hourly lists into a table, parses the timestamp, casts measurements to numbers, adds the city coordinates, removes rows without a timestamp, removes duplicate city and time pairs, and sorts the result.
+The transformation script reads the newest local download. If there is no download yet, it uses the checked-in sample JSON. Polars converts the hourly arrays into a typed table, adds the city coordinates, removes rows without a timestamp and duplicate city-time pairs, then sorts the result.
 
 Create a project environment and install Polars:
 
@@ -31,13 +31,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Run the transformation and inspect the row count, column types, first five rows, and null counts:
+Run the transformation:
 
 ```powershell
 .\.venv\Scripts\python.exe src\transform.py
 ```
 
-The transformed table is printed for now. Saving it as Parquet is the next step.
+The cleaned table is saved to `data/processed/weather_istanbul.parquet`. Parquet stores data by columns and preserves column types, making it a useful format for analytics tools and larger datasets.
 
 ## Planned data flow
 
@@ -50,9 +50,10 @@ Open-Meteo API → Python extraction → raw JSON → Polars transformation
 ## Project structure
 
 ```text
-data/raw/   Example API response and locally generated raw downloads
-sql/        Database schema and analysis queries
-src/        Python pipeline code
+data/raw/        Example API response and locally generated raw downloads
+data/processed/  Cleaned Parquet output
+sql/             Database schema and analysis queries
+src/             Python pipeline code
 ```
 
 ## Data source and attribution

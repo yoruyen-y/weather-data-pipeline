@@ -7,6 +7,7 @@ import polars as pl
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 REQUIRED_COLUMNS = [
     "time",
     "temperature_2m",
@@ -76,9 +77,14 @@ def main() -> None:
     payload = json.loads(input_file.read_text(encoding="utf-8"))
     weather = transform_weather(payload)
 
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    output_file = PROCESSED_DIR / "weather_istanbul.parquet"
+    weather.write_parquet(output_file)
+
     print(f"Read raw data from: {input_file}")
     print(f"Cleaned rows: {weather.height}")
     print(f"Columns and data types: {weather.schema}")
+    print(f"Parquet file saved to: {output_file}")
     print("First five rows:")
     print(weather.head(5).write_csv())
     print("Null counts by column:")
@@ -87,5 +93,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
