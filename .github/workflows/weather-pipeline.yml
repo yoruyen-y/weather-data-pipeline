@@ -50,6 +50,9 @@ jobs:
           echo "Rows in weather_hourly: $row_count"
           test "$row_count" -gt 0
 
+      - name: Run weather analysis queries
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U weather_user -d weather_db -f /sql/analysis_queries.sql
+
       - name: Show PostgreSQL logs on failure
         if: failure()
         run: docker compose logs db
