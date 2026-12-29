@@ -1,5 +1,7 @@
 # Weather Data Pipeline
 
+[![Weather pipeline](https://github.com/yoruyen-y/weather-data-pipeline/actions/workflows/weather-pipeline.yml/badge.svg)](https://github.com/yoruyen-y/weather-data-pipeline/actions/workflows/weather-pipeline.yml)
+
 A beginner-friendly data engineering portfolio project. It collects public weather data from Open-Meteo, transforms it with Python and Polars, stores an analytics-ready Parquet file, and loads the results into PostgreSQL.
 
 ## Current progress
@@ -7,7 +9,7 @@ A beginner-friendly data engineering portfolio project. It collects public weath
 - [x] Fetch a small hourly weather sample from Open-Meteo with Python.
 - [x] Turn the hourly JSON arrays into a typed, sorted Polars table.
 - [x] Save the transformed table as a Parquet file.
-- [ ] Start PostgreSQL with Docker and load the Parquet records (Compose and loader are prepared; Docker Desktop is required).
+- [x] Start PostgreSQL with Docker Compose and load the Parquet records in GitHub Actions.
 - [ ] Add useful SQL queries and complete the run instructions.
 
 ## Step 1: Fetch the data
@@ -63,6 +65,10 @@ The loader uses an upsert keyed by city and weather time, so rerunning it update
 docker compose exec db psql -U weather_user -d weather_db -c "SELECT city, COUNT(*) AS row_count, MIN(weather_time) AS first_hour, MAX(weather_time) AS last_hour FROM weather_hourly GROUP BY city;"
 ```
 
+## GitHub Actions validation
+
+The `Weather pipeline` workflow runs on pushes and pull requests to `main`, and can also be started manually. On a GitHub-hosted Ubuntu runner, it installs the Python dependencies, starts PostgreSQL 17 with Docker Compose, transforms the checked-in sample JSON, loads the resulting Parquet data, and verifies that PostgreSQL contains rows. The first run completed successfully and loaded 48 rows. The database container and its temporary volume are removed at the end of each run.
+
 ## Planned data flow
 
 ```text
@@ -77,9 +83,9 @@ data/processed/  Cleaned Parquet output
 sql/             PostgreSQL table schema and later analysis queries
 src/             Python extraction, transformation, and loading code
 compose.yaml     Local PostgreSQL container setup
+.github/         GitHub Actions workflow for the Docker pipeline
 ```
 
 ## Data source and attribution
 
 Weather data is provided by [Open-Meteo](https://open-meteo.com/) under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). The included sample is an unmodified API response.
-
