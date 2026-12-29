@@ -1,0 +1,59 @@
+name: Weather pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Start PostgreSQL with Docker Compose
+        run: docker compose up -d --wait
+
+      - name: Transform the sample weather data
+        run: python src/transform.py
+
+      - name: Load Parquet data into PostgreSQL
+        run: python src/load.py
+        env:
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: weather_db
+          POSTGRES_USER: weather_user
+          POSTGRES_PASSWORD: weather_local_dev_password
+
+      - name: Confirm rows were loaded
+        run: |
+          row_count=$(docker compose exec -T db psql -U weather_user -d weather_db -Atc "SELECT COUNT(*) FROM weather_hourly;")
+          echo "Rows in weather_hourly: $row_count"
+          test "$row_count" -gt 0
+
+      - name: Show PostgreSQL logs on failure
+        if: failure()
+        run: docker compose logs db
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down -v
